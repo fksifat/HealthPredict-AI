@@ -1,7 +1,13 @@
-from datetime import datetime
-from typing import Any, Literal
+from datetime import UTC, datetime
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+
+# SQLite drops timezone information from our UTC timestamps.
+UTCTimestamp = Annotated[
+    datetime,
+    AfterValidator(lambda value: value if value.tzinfo else value.replace(tzinfo=UTC)),
+]
 
 # --- Symptom & Assessment Schemas ---
 
@@ -16,7 +22,7 @@ class SymptomItem(BaseModel):
     )
     severity: int = Field(5, ge=1, le=10, description="Severity from 1 to 10")
     duration: str = Field(
-        "3 days", description="Duration of symptom (e.g. 2 days, 1 week)"
+        "Unknown", description="Duration of symptom (e.g. 2 days, 1 week)"
     )
     details: str | None = Field(None, description="Optional extra details")
 
@@ -94,7 +100,7 @@ class AssessmentResponse(AssessmentResult):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    created_at: datetime
+    created_at: UTCTimestamp
     patient_name: str | None
     age: int | None
     gender: str | None
@@ -152,13 +158,17 @@ class ChatResult(BaseModel):
     suggested_questions: list[str]
 
 
-class ReportAnalysisResponse(ReportResult):
+class ReportSummary(ReportResult):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    created_at: datetime
+    created_at: UTCTimestamp
     report_type: str
     file_name: str
+    file_size_kb: float | None = None
+
+
+class ReportAnalysisResponse(ReportSummary):
     extracted_text: str | None
 
 
@@ -180,7 +190,7 @@ class ChatMessageResponse(BaseModel):
     session_id: str
     sender: str
     content: str
-    created_at: datetime
+    created_at: UTCTimestamp
     is_emergency: bool = False
     suggested_questions: list[str] | None = []
 
@@ -189,7 +199,7 @@ class ChatSessionItem(BaseModel):
     session_id: str
     last_message: str
     message_count: int
-    updated_at: datetime
+    updated_at: UTCTimestamp
 
 
 # --- Dashboard Analytics ---
@@ -201,7 +211,7 @@ class DashboardStats(BaseModel):
     total_chats: int
     emergency_alerts_count: int
     recent_assessments: list[AssessmentResponse]
-    recent_reports: list[ReportAnalysisResponse]
+    recent_reports: list[ReportSummary]
     risk_distribution: dict[str, int]
     top_predicted_conditions: list[dict[str, Any]]
     common_recommended_tests: list[dict[str, Any]]

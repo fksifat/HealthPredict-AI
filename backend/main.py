@@ -1,13 +1,14 @@
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from backend.config import settings
-from backend.database import Owner, engine, init_db
-from backend.routes import chat, dashboard, reports, symptoms
+from backend.database import Database, engine, init_db
+from backend.routes import auth, chat, dashboard, medicines, reports, symptoms
 
 
 @asynccontextmanager
@@ -18,6 +19,15 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title=settings.PROJECT_NAME, version=settings.VERSION, lifespan=lifespan)
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_request(request: Request, exc: RequestValidationError):
+    # Validation errors can include the full password or medical record in "input".
+    errors = [
+        {key: error[key] for key in ("loc", "msg", "type")} for error in exc.errors()
+    ]
+    return JSONResponse({"detail": errors}, status_code=422)
 
 
 @app.middleware("http")
@@ -38,12 +48,17 @@ async def request_limits(request: Request, call_next):
     return response
 
 
-for module in (symptoms, reports, chat, dashboard):
+for module in (auth, symptoms, reports, chat, dashboard, medicines):
     app.include_router(module.router, prefix=settings.API_PREFIX)
 
 
 @app.get("/api/account")
-def account(owner: Owner):
+def account(db: Database):
+    from backend.models import Account
+
+    owner = db.info["owner"]
+    if owner.startswith("user:"):
+        owner = db.get(Account, owner).username
     return {"owner": owner}
 
 

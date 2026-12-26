@@ -109,3 +109,25 @@ class ChatMessage(Base):
     is_emergency = Column(Boolean, default=False)
     suggested_questions = Column(JSON, nullable=True, default=list)
     sources = Column(JSON, nullable=True, default=list)
+
+
+class Medicine(Base):
+    """Shared, source-controlled reference data. Contains no patient information."""
+
+    __tablename__ = "medicine_catalog"
+    generic = Column(String(64), primary_key=True)
+    info = Column(JSON, nullable=False)
+
+
+class Account(Base):
+    __tablename__ = "accounts"
+    id = Column(String(40), primary_key=True)
+    username = Column(String(32), unique=True, nullable=False)
+    password_hash = Column(String(255), nullable=False)
+
+
+class LoginSession(Base):
+    __tablename__ = "login_sessions"
+    digest = Column(String(64), primary_key=True)
+    account_id = Column(String(40), nullable=False)
+    expires = Column(Integer, nullable=False, index=True)

@@ -1,6 +1,7 @@
 from collections import Counter
 
 from fastapi import APIRouter
+from sqlalchemy.orm import defer
 
 from backend.database import Database, records
 from backend.models import ChatMessage, MedicalReport, SymptomAssessment
@@ -33,6 +34,7 @@ def get_dashboard_stats(db: Database):
 
     recent_reports_db = (
         records(db, MedicalReport)
+        .options(defer(MedicalReport.extracted_text))
         .order_by(MedicalReport.created_at.desc())
         .limit(5)
         .all()

@@ -1,0 +1,2363 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "HealthPredict AI",
+    "version": "1.1.0"
+  },
+  "paths": {
+    "/api/auth/signup": {
+      "post": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Signup",
+        "operationId": "signup_api_auth_signup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Login"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/signin": {
+      "post": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Signin",
+        "operationId": "signin_api_auth_signin_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Login"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/signout": {
+      "post": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Signout",
+        "operationId": "signout_api_auth_signout_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/symptoms/assess": {
+      "post": {
+        "tags": [
+          "Symptom Assessment & Disease Prediction"
+        ],
+        "summary": "Assess Symptoms",
+        "description": "Submits patient symptoms, vitals, and profile for AI early disease prediction,\ndiagnostic test recommendations, and triage.",
+        "operationId": "assess_symptoms_api_symptoms_assess_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Gemini-Api-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Gemini-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SymptomAssessmentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssessmentResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/symptoms/history": {
+      "get": {
+        "tags": [
+          "Symptom Assessment & Disease Prediction"
+        ],
+        "summary": "Get Assessment History",
+        "description": "Returns recent symptom assessments and disease predictions.",
+        "operationId": "get_assessment_history_api_symptoms_history_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AssessmentResponse"
+                  },
+                  "title": "Response Get Assessment History Api Symptoms History Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/symptoms/{assessment_id}": {
+      "get": {
+        "tags": [
+          "Symptom Assessment & Disease Prediction"
+        ],
+        "summary": "Get Assessment",
+        "description": "Retrieves a single assessment by ID.",
+        "operationId": "get_assessment_api_symptoms__assessment_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "assessment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Assessment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssessmentResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reports/preview": {
+      "post": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Preview",
+        "operationId": "preview_api_reports_preview_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_preview_api_reports_preview_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/reports/analyze": {
+      "post": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Upload And Analyze Report",
+        "operationId": "upload_and_analyze_report_api_reports_analyze_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Gemini-Api-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Gemini-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_and_analyze_report_api_reports_analyze_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportAnalysisResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reports/all": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Get All Reports",
+        "operationId": "get_all_reports_api_reports_all_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReportSummary"
+                  },
+                  "title": "Response Get All Reports Api Reports All Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reports/{report_id}": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Get Report By Id",
+        "operationId": "get_report_by_id_api_reports__report_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Report Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportAnalysisResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Delete Report",
+        "operationId": "delete_report_api_reports__report_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Report Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/chat/message": {
+      "post": {
+        "tags": [
+          "Medical Chatbot"
+        ],
+        "summary": "Send Chat Message",
+        "description": "Sends a message to the AI Medical Assistant.\nCan incorporate context from a recent symptom assessment or medical report.",
+        "operationId": "send_chat_message_api_chat_message_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Gemini-Api-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Gemini-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatMessageCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatMessageResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/chat/history/{session_id}": {
+      "get": {
+        "tags": [
+          "Medical Chatbot"
+        ],
+        "summary": "Get Chat History",
+        "description": "Fetches full chat history for a session.",
+        "operationId": "get_chat_history_api_chat_history__session_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ChatMessageResponse"
+                  },
+                  "title": "Response Get Chat History Api Chat History  Session Id  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Medical Chatbot"
+        ],
+        "summary": "Clear Chat History",
+        "description": "Clears conversation history for a session.",
+        "operationId": "clear_chat_history_api_chat_history__session_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/chat/sessions": {
+      "get": {
+        "tags": [
+          "Medical Chatbot"
+        ],
+        "summary": "List Chat Sessions",
+        "description": "Lists distinct chat sessions with summary info.",
+        "operationId": "list_chat_sessions_api_chat_sessions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChatSessionItem"
+                  },
+                  "type": "array",
+                  "title": "Response List Chat Sessions Api Chat Sessions Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/dashboard/stats": {
+      "get": {
+        "tags": [
+          "Dashboard Analytics & Overview"
+        ],
+        "summary": "Get Dashboard Stats",
+        "description": "Returns aggregated health dashboard metrics, risk distributions,\nrecent assessments, recent analyzed lab reports, and test stats.",
+        "operationId": "get_dashboard_stats_api_dashboard_stats_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardStats"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/medicines": {
+      "get": {
+        "tags": [
+          "Medicine Assistant"
+        ],
+        "summary": "Catalog",
+        "operationId": "catalog_api_medicines_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/medicines/review": {
+      "post": {
+        "tags": [
+          "Medicine Assistant"
+        ],
+        "summary": "Review",
+        "operationId": "review_api_medicines_review_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Review"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/medicines/explain": {
+      "post": {
+        "tags": [
+          "Medicine Assistant"
+        ],
+        "summary": "Explain",
+        "operationId": "explain_api_medicines_explain_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Gemini-Api-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Gemini-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Question"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/account": {
+      "get": {
+        "summary": "Account",
+        "operationId": "account_api_account_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/health": {
+      "get": {
+        "summary": "Health Check",
+        "operationId": "health_check_api_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/": {
+      "get": {
+        "summary": "Root",
+        "operationId": "root__get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AbnormalValue": {
+        "properties": {
+          "parameter": {
+            "type": "string",
+            "title": "Parameter"
+          },
+          "observed_value": {
+            "type": "string",
+            "title": "Observed Value"
+          },
+          "normal_range": {
+            "type": "string",
+            "title": "Normal Range"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "clinical_significance": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clinical Significance"
+          }
+        },
+        "type": "object",
+        "required": [
+          "parameter",
+          "observed_value",
+          "normal_range",
+          "status"
+        ],
+        "title": "AbnormalValue"
+      },
+      "AssessmentResponse": {
+        "properties": {
+          "overall_risk_level": {
+            "type": "string",
+            "enum": [
+              "Low",
+              "Moderate",
+              "High",
+              "Critical"
+            ],
+            "title": "Overall Risk Level"
+          },
+          "is_emergency": {
+            "type": "boolean",
+            "title": "Is Emergency"
+          },
+          "emergency_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Emergency Reason"
+          },
+          "predicted_diseases": {
+            "items": {
+              "$ref": "#/components/schemas/PredictedDisease"
+            },
+            "type": "array",
+            "title": "Predicted Diseases"
+          },
+          "recommended_tests": {
+            "items": {
+              "$ref": "#/components/schemas/RecommendedTest"
+            },
+            "type": "array",
+            "title": "Recommended Tests"
+          },
+          "immediate_actions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Immediate Actions"
+          },
+          "lifestyle_diet_advice": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Lifestyle Diet Advice"
+          },
+          "summary_markdown": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Summary Markdown"
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "patient_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patient Name"
+          },
+          "age": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age"
+          },
+          "gender": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gender"
+          },
+          "symptoms": {
+            "items": {
+              "$ref": "#/components/schemas/SymptomItem"
+            },
+            "type": "array",
+            "title": "Symptoms"
+          },
+          "primary_concern": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Primary Concern"
+          }
+        },
+        "type": "object",
+        "required": [
+          "overall_risk_level",
+          "is_emergency",
+          "emergency_reason",
+          "predicted_diseases",
+          "recommended_tests",
+          "immediate_actions",
+          "lifestyle_diet_advice",
+          "summary_markdown",
+          "id",
+          "created_at",
+          "patient_name",
+          "age",
+          "gender",
+          "symptoms",
+          "primary_concern"
+        ],
+        "title": "AssessmentResponse"
+      },
+      "Body_preview_api_reports_preview_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_preview_api_reports_preview_post"
+      },
+      "Body_upload_and_analyze_report_api_reports_analyze_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Title",
+            "default": ""
+          },
+          "report_type": {
+            "type": "string",
+            "enum": [
+              "lab_report",
+              "prescription",
+              "imaging",
+              "discharge_summary",
+              "other"
+            ],
+            "title": "Report Type",
+            "default": "lab_report"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_and_analyze_report_api_reports_analyze_post"
+      },
+      "ChatMessageCreate": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,100}$",
+            "title": "Session Id"
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 8000,
+            "minLength": 1,
+            "title": "Message"
+          },
+          "context_assessment_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context Assessment Id"
+          },
+          "context_report_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context Report Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session_id",
+          "message"
+        ],
+        "title": "ChatMessageCreate"
+      },
+      "ChatMessageResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "session_id": {
+            "type": "string",
+            "title": "Session Id"
+          },
+          "sender": {
+            "type": "string",
+            "title": "Sender"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "is_emergency": {
+            "type": "boolean",
+            "title": "Is Emergency",
+            "default": false
+          },
+          "suggested_questions": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Questions",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "session_id",
+          "sender",
+          "content",
+          "created_at"
+        ],
+        "title": "ChatMessageResponse"
+      },
+      "ChatSessionItem": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "title": "Session Id"
+          },
+          "last_message": {
+            "type": "string",
+            "title": "Last Message"
+          },
+          "message_count": {
+            "type": "integer",
+            "title": "Message Count"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session_id",
+          "last_message",
+          "message_count",
+          "updated_at"
+        ],
+        "title": "ChatSessionItem"
+      },
+      "DashboardStats": {
+        "properties": {
+          "total_assessments": {
+            "type": "integer",
+            "title": "Total Assessments"
+          },
+          "total_reports": {
+            "type": "integer",
+            "title": "Total Reports"
+          },
+          "total_chats": {
+            "type": "integer",
+            "title": "Total Chats"
+          },
+          "emergency_alerts_count": {
+            "type": "integer",
+            "title": "Emergency Alerts Count"
+          },
+          "recent_assessments": {
+            "items": {
+              "$ref": "#/components/schemas/AssessmentResponse"
+            },
+            "type": "array",
+            "title": "Recent Assessments"
+          },
+          "recent_reports": {
+            "items": {
+              "$ref": "#/components/schemas/ReportSummary"
+            },
+            "type": "array",
+            "title": "Recent Reports"
+          },
+          "risk_distribution": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Risk Distribution"
+          },
+          "top_predicted_conditions": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Top Predicted Conditions"
+          },
+          "common_recommended_tests": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Common Recommended Tests"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_assessments",
+          "total_reports",
+          "total_chats",
+          "emergency_alerts_count",
+          "recent_assessments",
+          "recent_reports",
+          "risk_distribution",
+          "top_predicted_conditions",
+          "common_recommended_tests"
+        ],
+        "title": "DashboardStats"
+      },
+      "DetectedDiagnosis": {
+        "properties": {
+          "condition": {
+            "type": "string",
+            "title": "Condition"
+          },
+          "confidence": {
+            "type": "string",
+            "title": "Confidence"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "condition",
+          "confidence",
+          "detail"
+        ],
+        "title": "DetectedDiagnosis"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "LifestyleInput": {
+        "properties": {
+          "smoking": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smoking"
+          },
+          "alcohol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alcohol"
+          },
+          "activity_level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activity Level"
+          },
+          "stress_level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stress Level"
+          }
+        },
+        "type": "object",
+        "title": "LifestyleInput"
+      },
+      "Login": {
+        "properties": {
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "title": "Password",
+            "writeOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "username",
+          "password"
+        ],
+        "title": "Login"
+      },
+      "PredictedDisease": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "risk_level": {
+            "type": "string",
+            "title": "Risk Level",
+            "description": "Low, Moderate, High, Critical",
+            "default": "Moderate"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "why_suspected": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Why Suspected"
+          },
+          "differential_diagnosis": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Differential Diagnosis"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "description"
+        ],
+        "title": "PredictedDisease"
+      },
+      "PrescriptionMedicine": {
+        "properties": {
+          "medicine": {
+            "type": "string",
+            "title": "Medicine"
+          },
+          "dosage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dosage"
+          },
+          "frequency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frequency"
+          },
+          "duration": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration"
+          },
+          "instructions": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instructions"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purpose"
+          }
+        },
+        "type": "object",
+        "required": [
+          "medicine"
+        ],
+        "title": "PrescriptionMedicine"
+      },
+      "Question": {
+        "properties": {
+          "generic": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Generic"
+          },
+          "question": {
+            "type": "string",
+            "maxLength": 400,
+            "minLength": 1,
+            "title": "Question"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "generic",
+          "question"
+        ],
+        "title": "Question"
+      },
+      "RecommendedTest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category",
+            "default": "Blood Test"
+          },
+          "urgency": {
+            "type": "string",
+            "title": "Urgency",
+            "default": "Routine"
+          },
+          "purpose": {
+            "type": "string",
+            "title": "Purpose"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "purpose"
+        ],
+        "title": "RecommendedTest"
+      },
+      "ReportAnalysisResponse": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "patient_extracted_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patient Extracted Name"
+          },
+          "report_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Date"
+          },
+          "doctor_or_facility": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 150
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doctor Or Facility"
+          },
+          "overall_risk_level": {
+            "type": "string",
+            "enum": [
+              "Normal",
+              "Moderate",
+              "High",
+              "Critical"
+            ],
+            "title": "Overall Risk Level"
+          },
+          "detected_diagnoses": {
+            "items": {
+              "$ref": "#/components/schemas/DetectedDiagnosis"
+            },
+            "type": "array",
+            "title": "Detected Diagnoses"
+          },
+          "abnormal_values": {
+            "items": {
+              "$ref": "#/components/schemas/AbnormalValue"
+            },
+            "type": "array",
+            "title": "Abnormal Values"
+          },
+          "prescriptions": {
+            "items": {
+              "$ref": "#/components/schemas/PrescriptionMedicine"
+            },
+            "type": "array",
+            "title": "Prescriptions"
+          },
+          "ai_summary": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Ai Summary"
+          },
+          "recommended_followups": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Recommended Followups"
+          },
+          "doctor_instructions": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doctor Instructions"
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "report_type": {
+            "type": "string",
+            "title": "Report Type"
+          },
+          "file_name": {
+            "type": "string",
+            "title": "File Name"
+          },
+          "file_size_kb": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Size Kb"
+          },
+          "extracted_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extracted Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "patient_extracted_name",
+          "report_date",
+          "doctor_or_facility",
+          "overall_risk_level",
+          "detected_diagnoses",
+          "abnormal_values",
+          "prescriptions",
+          "ai_summary",
+          "recommended_followups",
+          "doctor_instructions",
+          "id",
+          "created_at",
+          "report_type",
+          "file_name",
+          "extracted_text"
+        ],
+        "title": "ReportAnalysisResponse"
+      },
+      "ReportSummary": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "patient_extracted_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patient Extracted Name"
+          },
+          "report_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Date"
+          },
+          "doctor_or_facility": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 150
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doctor Or Facility"
+          },
+          "overall_risk_level": {
+            "type": "string",
+            "enum": [
+              "Normal",
+              "Moderate",
+              "High",
+              "Critical"
+            ],
+            "title": "Overall Risk Level"
+          },
+          "detected_diagnoses": {
+            "items": {
+              "$ref": "#/components/schemas/DetectedDiagnosis"
+            },
+            "type": "array",
+            "title": "Detected Diagnoses"
+          },
+          "abnormal_values": {
+            "items": {
+              "$ref": "#/components/schemas/AbnormalValue"
+            },
+            "type": "array",
+            "title": "Abnormal Values"
+          },
+          "prescriptions": {
+            "items": {
+              "$ref": "#/components/schemas/PrescriptionMedicine"
+            },
+            "type": "array",
+            "title": "Prescriptions"
+          },
+          "ai_summary": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Ai Summary"
+          },
+          "recommended_followups": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Recommended Followups"
+          },
+          "doctor_instructions": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doctor Instructions"
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "report_type": {
+            "type": "string",
+            "title": "Report Type"
+          },
+          "file_name": {
+            "type": "string",
+            "title": "File Name"
+          },
+          "file_size_kb": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Size Kb"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "patient_extracted_name",
+          "report_date",
+          "doctor_or_facility",
+          "overall_risk_level",
+          "detected_diagnoses",
+          "abnormal_values",
+          "prescriptions",
+          "ai_summary",
+          "recommended_followups",
+          "doctor_instructions",
+          "id",
+          "created_at",
+          "report_type",
+          "file_name"
+        ],
+        "title": "ReportSummary"
+      },
+      "Review": {
+        "properties": {
+          "medicines": {
+            "items": {
+              "type": "string",
+              "maxLength": 100,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Medicines"
+          },
+          "allergies": {
+            "items": {
+              "type": "string",
+              "maxLength": 100,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Allergies"
+          },
+          "conditions": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "Pregnancy or breastfeeding",
+                "Liver disease",
+                "Kidney disease",
+                "Ulcer or bleeding history",
+                "Asthma",
+                "Other condition or uncertainty"
+              ]
+            },
+            "type": "array",
+            "maxItems": 6,
+            "title": "Conditions"
+          },
+          "age": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 125.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "title": "Confirmed",
+            "default": false
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "Fever",
+                  "Headache",
+                  "Hay fever",
+                  "Heartburn"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic"
+          },
+          "assessment_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assessment Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Review"
+      },
+      "SessionResponse": {
+        "properties": {
+          "owner": {
+            "type": "string",
+            "title": "Owner"
+          },
+          "token": {
+            "type": "string",
+            "title": "Token"
+          },
+          "expires_in": {
+            "type": "integer",
+            "title": "Expires In"
+          }
+        },
+        "type": "object",
+        "required": [
+          "owner",
+          "token",
+          "expires_in"
+        ],
+        "title": "SessionResponse"
+      },
+      "SymptomAssessmentRequest": {
+        "properties": {
+          "patient_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patient Name",
+            "default": "Patient"
+          },
+          "age": {
+            "type": "integer",
+            "maximum": 125.0,
+            "minimum": 0.0,
+            "title": "Age"
+          },
+          "gender": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Gender",
+            "description": "Male, Female, or Other"
+          },
+          "symptoms": {
+            "items": {
+              "$ref": "#/components/schemas/SymptomItem"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Symptoms"
+          },
+          "primary_concern": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Primary Concern"
+          },
+          "vitals": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VitalsInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "medical_history": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Medical History",
+            "default": []
+          },
+          "lifestyle": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LifestyleInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "age",
+          "gender",
+          "symptoms"
+        ],
+        "title": "SymptomAssessmentRequest"
+      },
+      "SymptomItem": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Name",
+            "description": "Name of the symptom (e.g., headache, dry cough)"
+          },
+          "severity": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Severity",
+            "description": "Severity from 1 to 10",
+            "default": 5
+          },
+          "duration": {
+            "type": "string",
+            "title": "Duration",
+            "description": "Duration of symptom (e.g. 2 days, 1 week)",
+            "default": "Unknown"
+          },
+          "details": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details",
+            "description": "Optional extra details"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "SymptomItem"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "VitalsInput": {
+        "properties": {
+          "systolic_bp": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Systolic Bp",
+            "description": "Systolic Blood Pressure (mmHg)"
+          },
+          "diastolic_bp": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diastolic Bp",
+            "description": "Diastolic Blood Pressure (mmHg)"
+          },
+          "heart_rate": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heart Rate",
+            "description": "Heart rate (bpm)"
+          },
+          "temperature": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temperature",
+            "description": "Body Temperature (°F or °C)"
+          },
+          "temperature_unit": {
+            "type": "string",
+            "enum": [
+              "F",
+              "C"
+            ],
+            "title": "Temperature Unit",
+            "default": "F"
+          },
+          "blood_glucose": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blood Glucose",
+            "description": "Blood glucose level (mg/dL or mmol/L)"
+          },
+          "blood_glucose_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blood Glucose Type"
+          },
+          "blood_glucose_unit": {
+            "type": "string",
+            "enum": [
+              "mg/dL",
+              "mmol/L"
+            ],
+            "title": "Blood Glucose Unit",
+            "default": "mg/dL"
+          },
+          "oxygen_saturation": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oxygen Saturation",
+            "description": "SpO2 percentage"
+          },
+          "weight_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Kg"
+          },
+          "height_cm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height Cm"
+          }
+        },
+        "type": "object",
+        "title": "VitalsInput"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}

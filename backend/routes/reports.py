@@ -4,11 +4,12 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Form, Header, HTTPException, Query, UploadFile
 from fastapi.concurrency import run_in_threadpool
+from sqlalchemy.orm import defer
 
 from backend.config import settings
 from backend.database import Database, current_owner, records
 from backend.models import MedicalReport
-from backend.schemas import ReportAnalysisResponse
+from backend.schemas import ReportAnalysisResponse, ReportSummary
 from backend.services.document_parser import read_document
 from backend.services.gemini_service import analyze_medical_report_ai
 
@@ -63,10 +64,14 @@ async def upload_and_analyze_report(
     return report
 
 
-@router.get("/all", response_model=list[ReportAnalysisResponse])
+@router.get("/all", response_model=list[ReportSummary])
 def get_all_reports(db: Database, limit: int = Query(50, ge=1, le=100)):
     return (
-        records(db, MedicalReport).order_by(MedicalReport.id.desc()).limit(limit).all()
+        records(db, MedicalReport)
+        .options(defer(MedicalReport.extracted_text))
+        .order_by(MedicalReport.id.desc())
+        .limit(limit)
+        .all()
     )
 
 
@@ -87,10 +92,27 @@ def delete_report(
         raise HTTPException(
             409, "Unexpected document location. Contact the local administrator."
         )
+    # Keep the original recoverable until the database transaction succeeds.
+    staged = path.with_name(f".{uuid.uuid4().hex}.deleting")
     try:
-        path.unlink(missing_ok=True)
+        if path.exists():
+            if not path.is_file():
+                raise HTTPException(409, "Unexpected document type.")
+            path.rename(staged)
     except OSError:
-        raise HTTPException(500, "Could not remove the original document.") from None
-    db.delete(report)
-    db.commit()
+        raise HTTPException(500, "Could not move the original document.") from None
+    try:
+        db.delete(report)
+        db.commit()
+    except Exception:
+        if staged.exists():
+            staged.replace(path)
+        raise
+    try:
+        staged.unlink(missing_ok=True)
+    except OSError:
+        raise HTTPException(
+            500,
+            "Record deleted, but document cleanup failed. Contact the local administrator.",
+        ) from None
     return {"message": "Report deleted successfully"}

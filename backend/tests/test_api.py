@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from PIL import Image, ImageDraw
 from pydantic import SecretStr
 from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import Session, sessionmaker
 
 from backend import database, main
 from backend.config import ROOT_DIR, settings
@@ -183,6 +183,12 @@ def test_report_isolation(client, model):
     res = upload(client)
     assert res.status_code == 200
     (path,) = settings.UPLOAD_PATH.iterdir()
+    assert "extracted_text" in res.json()
+    assert "extracted_text" not in client.get("/api/reports/all").json()[0]
+    assert (
+        "extracted_text"
+        not in client.get("/api/dashboard/stats").json()["recent_reports"][0]
+    )
     assert client.get("/uploads/" + path.name).status_code == 404
     assert client.get("/api/reports/all", headers=OTHER).json() == []
     assert client.delete("/api/reports/1", headers=OTHER).status_code == 404
@@ -271,3 +277,227 @@ def test_validation(client):
         == 422
     )
     assert client.get("/api/reports/all?limit=-1").status_code == 422
+
+
+def test_medicine_catalog(client):
+    result = client.get("/api/medicines")
+    assert result.status_code == 200
+    entries = {m["generic"]: m for m in result.json()}
+    assert "Napa" in entries["Paracetamol"]["brands"]
+    assert all(m["source"].startswith("https://www.nhs.uk/") for m in entries.values())
+    assert all(m["brands"] and m["checked"] for m in entries.values())
+    client.headers.clear()
+    assert client.get("/api/medicines").status_code == 401
+    assert client.post("/api/medicines/review", json={}).status_code == 401
+
+
+def test_interactions(client):
+    body = {
+        "medicines": [
+            " NAPA ",
+            "Acetaminophen",
+            "Warin",
+            "flamex",
+            "Sonap",
+            "Ace Plus",
+        ],
+        "allergies": ["Advil"],
+    }
+    data = client.post("/api/medicines/review", json=body).json()
+    messages = " ".join(data["alerts"])
+    assert all(
+        text in messages
+        for text in [
+            "Duplicate active ingredient: Paracetamol",
+            "Ibuprofen matches",
+            "NSAID allergy",
+            "Warfarin + Ibuprofen",
+            "Ibuprofen + Naproxen",
+            "Ace Plus",
+        ]
+    )
+    assert "Paracetamol + Ibuprofen" in data["unchecked"]
+    assert data["options"] == []
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"age": None},
+        {"age": 7},
+        {"age": 70},
+        {"confirmed": False},
+        {"conditions": ["Pregnancy or breastfeeding"]},
+        {"conditions": ["Liver disease"]},
+        {"conditions": ["Kidney disease"]},
+        {"medicines": ["unknown"]},
+        {"medicines": ["Ace"]},
+        {"allergies": ["Napa"]},
+    ],
+)
+def test_suppress_options(client, change):
+    data = client.post(
+        "/api/medicines/review",
+        json={"age": 30, "confirmed": True, "topic": "Fever", **change},
+    ).json()
+    assert not data["options"] and (data["alerts"] or data["blocked"])
+
+
+def test_symptom_topics_and_emergency(client):
+    payload = {"age": 30, "confirmed": True, "topic": "Fever"}
+    assert client.post("/api/medicines/review", json=payload).json()["options"] == [
+        "Paracetamol"
+    ]
+    res = client.post(
+        "/api/symptoms/assess", json={**PAYLOAD, "primary_concern": "chest pain"}
+    )
+    payload["assessment_id"] = res.json()["id"]
+    reviewed = client.post("/api/medicines/review", json=payload).json()
+    assert not reviewed["options"] and reviewed["alerts"] == [ai.ALERT]
+    assert (
+        client.post("/api/medicines/review", json=payload, headers=OTHER).status_code
+        == 404
+    )
+
+
+def test_ai_can_only_select_facts(client, model):
+    body = {"generic": "Cetirizine", "question": "What side effects are possible?"}
+    model.return_value = SimpleNamespace(text='{"sections":["effects","effects"]}')
+    answer = client.post("/api/medicines/explain", json=body).json()
+    assert len(answer["passages"]) == 1 and "drowsiness" in answer["passages"][0]
+    model.return_value = SimpleNamespace(
+        text='{"sections":["effects"],"instruction":"invented treatment"}'
+    )
+    assert client.post("/api/medicines/explain", json=body).status_code == 502
+    assert (
+        client.post(
+            "/api/medicines/explain", json={**body, "generic": "made-up"}
+        ).status_code
+        == 404
+    )
+
+
+def test_failed_delete_preserves_report(client, model, monkeypatch):
+    model.return_value = SimpleNamespace(text=json.dumps(REPORT))
+    report = upload(client).json()
+    assert report["created_at"].endswith("Z")
+    (path,) = settings.UPLOAD_PATH.iterdir()
+    original = path.read_bytes()
+
+    def fail_commit(self):
+        raise RuntimeError("commit failed")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Session, "commit", fail_commit)
+        with pytest.raises(RuntimeError, match="commit failed"):
+            client.delete(f"/api/reports/{report['id']}")
+    assert path.read_bytes() == original
+    assert client.get(f"/api/reports/{report['id']}").status_code == 200
+
+
+def test_signup_signin_and_record_isolation(client, monkeypatch):
+    from backend.models import Account, LoginSession
+
+    client.headers.pop("Authorization")
+    credentials = {"username": "Student_1", "password": "a sample password!"}
+    result = client.post("/api/auth/signup", json=credentials)
+    assert result.status_code == 201
+    assert result.json()["expires_in"] == 8 * 3600
+    token = result.json()["token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    assert client.get("/api/account", headers=headers).json() == {"owner": "student_1"}
+    assert (
+        client.post(
+            "/api/auth/signup", json={**credentials, "username": "student_1"}
+        ).status_code
+        == 409
+    )
+    with database.SessionLocal() as db:
+        assert credentials["password"] not in db.query(Account).one().password_hash
+        assert token != db.query(LoginSession).one().digest
+    assessment = client.post(
+        "/api/symptoms/assess",
+        headers=headers,
+        json={**PAYLOAD, "primary_concern": "chest pain"},
+    )
+    assert assessment.status_code == 200
+    second = client.post(
+        "/api/auth/signup", json={**credentials, "username": "student_2"}
+    ).json()
+    for other in [OWNER, {"Authorization": "Bearer " + second["token"]}]:
+        assert client.get("/api/symptoms/history", headers=other).json() == []
+        assert client.get("/api/symptoms/1", headers=other).status_code == 404
+    assert client.post("/api/auth/signout", headers=headers).status_code == 204
+    assert client.get("/api/account", headers=headers).status_code == 401
+    assert (
+        client.post(
+            "/api/auth/signin", json={**credentials, "password": "wrong"}
+        ).status_code
+        == 401
+    )
+    login = client.post("/api/auth/signin", json=credentials).json()
+    new_headers = {"Authorization": "Bearer " + login["token"]}
+    assert len(client.get("/api/symptoms/history", headers=new_headers).json()) == 1
+    monkeypatch.setattr(database, "time", lambda: 10**11)
+    assert client.get("/api/account", headers=new_headers).status_code == 401
+
+
+def test_invalid_signup(client):
+    for name, password, status in [
+        ("Owner", "example test password", 409),
+        ("other", "example test password", 409),
+        ("user:123", "example test password", 400),
+        ("example", "short", 400),
+    ]:
+        result = client.post(
+            "/api/auth/signup", json={"username": name, "password": password}
+        )
+        assert result.status_code == status
+        assert password not in result.text
+
+
+def test_missing_duration_and_report_metadata(client, model):
+    result = client.post(
+        "/api/symptoms/assess", json={**PAYLOAD, "primary_concern": "chest pain"}
+    ).json()
+    assert result["symptoms"][0]["duration"] == "Unknown"
+    model.return_value = SimpleNamespace(text=json.dumps(REPORT))
+    assert upload(client).status_code == 200
+    expected = round((SAMPLES / "cbc.pdf").stat().st_size / 1024, 2)
+    assert client.get("/api/reports/all").json()[0]["file_size_kb"] == expected
+    assert (
+        client.get("/api/dashboard/stats").json()["recent_reports"][0]["file_size_kb"]
+        == expected
+    )
+
+
+def test_whitespace_in_alerts(client):
+    message = "chest    pain"
+    reply = client.post(
+        "/api/chat/message", json={"session_id": "demo", "message": message}
+    )
+    assert reply.json()["is_emergency"]
+    result = client.post(
+        "/api/medicines/explain", json={"generic": "Paracetamol", "question": message}
+    )
+    assert result.status_code == 422 and result.json()["detail"] == ai.ALERT
+
+
+def test_rejected_requests_do_not_echo_inputs(client):
+    private = "private example input"
+    for route, body in [
+        ("auth/signup", {"password": private}),
+        ("symptoms/assess", {"primary_concern": private}),
+        ("chat/message", {"session_id": "test", "message": [private]}),
+    ]:
+        result = client.post("/api/" + route, json=body)
+        assert result.status_code == 422
+        assert private not in result.text
+        assert result.json()["detail"][0]["loc"]
+
+
+def test_unsupported_image_format_is_rejected(client):
+    buf = BytesIO()
+    Image.new("RGB", (5, 5)).save(buf, "TIFF")
+    assert upload(client, "scan.tif", buf.getvalue(), "preview").status_code == 400
+    assert upload(client, "scan.png", buf.getvalue(), "preview").status_code == 422

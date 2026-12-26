@@ -20,6 +20,10 @@ RED_FLAGS = re.compile(
 )
 
 
+def has_red_flag(value: str | None) -> bool:
+    return bool(RED_FLAGS.search(" ".join((value or "").split())))
+
+
 async def generate(schema, instruction, data, api_key, attachment=None):
     key = (api_key or settings.GEMINI_API_KEY.get_secret_value()).strip()
     if not key:
@@ -71,7 +75,7 @@ async def analyze_symptoms_ai(data, api_key=None):
         data.get("primary_concern"),
         *[s.get(k) for s in data["symptoms"] for k in ("name", "details", "duration")],
     ]
-    if any(RED_FLAGS.search(" ".join((value or "").split())) for value in fields):
+    if any(has_red_flag(value) for value in fields):
         return AssessmentResult(
             overall_risk_level="Critical",
             is_emergency=True,
@@ -120,7 +124,7 @@ async def analyze_medical_report_ai(
 async def generate_chat_reply_ai(
     history, user_message, context_data=None, api_key=None
 ):
-    if RED_FLAGS.search(user_message):
+    if has_red_flag(user_message):
         return ChatResult(reply=ALERT, is_emergency=True, suggested_questions=[])
     result = await generate(
         ChatResult,

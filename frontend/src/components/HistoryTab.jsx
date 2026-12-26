@@ -1,7 +1,6 @@
 import { api } from "../api";
 import React, { useState, useEffect } from "react";
 import {
-  History,
   Stethoscope,
   FileText,
   Search,
@@ -10,14 +9,9 @@ import {
   X,
   Printer,
   MessageSquare,
-  FlaskConical,
-  Pill,
-  Calendar,
-  CheckCircle2,
-  AlertTriangle,
 } from "lucide-react";
 
-export default function HistoryTab({ onConsultInChat }) {
+export default function HistoryTab({ onConsultInChat, initialRecord }) {
   const [filterType, setFilterType] = useState("all"); // 'all', 'assessments', 'reports'
   const [searchQuery, setSearchQuery] = useState("");
   const [assessments, setAssessments] = useState([]);
@@ -26,8 +20,8 @@ export default function HistoryTab({ onConsultInChat }) {
   const [loading, setLoading] = useState(true);
 
   // Detail Modal State
-  const [selectedItem, setSelectedItem] = useState(null);
-  const [selectedType, setSelectedType] = useState(null);
+  const [selectedItem, setSelectedItem] = useState(initialRecord);
+  const [selectedType, setSelectedType] = useState(initialRecord?.itemCategory);
 
   const fetchHistory = async () => {
     setLoading(true);
@@ -57,11 +51,17 @@ export default function HistoryTab({ onConsultInChat }) {
   }, []);
 
   const handleDeleteReport = async (id) => {
-    if (!confirm("Are you sure you want to delete this report?")) return;
+    if (
+      !confirm(
+        "Delete this report and its uploaded file? This cannot be undone.",
+      )
+    )
+      return;
+    setError("");
     try {
       const res = await api(`/api/reports/${id}`, { method: "DELETE" });
       if (res.ok) {
-        setReports(reports.filter((r) => r.id !== id));
+        setReports((current) => current.filter((r) => r.id !== id));
         if (selectedType === "report" && selectedItem?.id === id)
           setSelectedItem(null);
       }
@@ -86,7 +86,8 @@ export default function HistoryTab({ onConsultInChat }) {
 
   // Filter by search
   const filteredList = combinedList.filter((item) => {
-    const query = searchQuery.toLowerCase();
+    const query = searchQuery.trim().toLowerCase();
+    if (!query) return true;
     if (item.itemCategory === "assessment") {
       const nameMatch = item.patient_name?.toLowerCase().includes(query);
       const disMatch = item.predicted_diseases?.some((d) =>
@@ -102,7 +103,10 @@ export default function HistoryTab({ onConsultInChat }) {
       const diagMatch = item.detected_diagnoses?.some((d) =>
         d.condition?.toLowerCase().includes(query),
       );
-      return titleMatch || fileMatch || diagMatch;
+      const parameterMatch = item.abnormal_values?.some((v) =>
+        v.parameter?.toLowerCase().includes(query),
+      );
+      return titleMatch || fileMatch || diagMatch || parameterMatch;
     }
   });
 
@@ -123,22 +127,13 @@ export default function HistoryTab({ onConsultInChat }) {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       {error && <p role="alert">{error}</p>}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-brand-600 dark:text-brand-400 font-bold text-xs uppercase tracking-wider">
-            <History className="w-4 h-4" />
-            <span>Health History & Archive</span>
-          </div>
-          <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-            Medical Records & AI Diagnostic Archive
-          </h1>
-        </div>
-
+        <h1>History</h1>
         {/* Filter Tabs */}
-        <div className="flex items-center p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
+        <div className="flex flex-wrap items-center p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
           {[
-            { id: "all", label: "All Records" },
-            { id: "assessments", label: "Symptom Checks" },
-            { id: "reports", label: "Uploaded Reports" },
+            { id: "all", label: "All" },
+            { id: "assessments", label: "Symptoms" },
+            { id: "reports", label: "Reports" },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -200,7 +195,7 @@ export default function HistoryTab({ onConsultInChat }) {
                       <div className="flex items-center gap-2">
                         <p className="font-bold text-sm text-slate-900 dark:text-white truncate">
                           {isAssessment
-                            ? `Symptom Check: ${item.predicted_diseases?.[0]?.name || "Assessment"}`
+                            ? `Symptoms · ${item.symptoms.map((s) => s.name).join(", ") || "Assessment"}`
                             : item.title}
                         </p>
                         <span
@@ -254,7 +249,14 @@ export default function HistoryTab({ onConsultInChat }) {
 
       {/* Details Modal */}
       {selectedItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
+        <dialog
+          ref={(node) => {
+            if (node && !node.open) node.showModal();
+          }}
+          aria-label="Record details"
+          onCancel={() => setSelectedItem(null)}
+          className="max-w-2xl w-[94vw] rounded-2xl dark:text-white dark:bg-slate-900 backdrop:bg-slate-950/50"
+        >
           <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl max-w-2xl w-full border border-slate-200 dark:border-slate-800 max-h-[85vh] flex flex-col overflow-hidden">
             {/* Modal Header */}
             <div className="flex items-center justify-between p-5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
@@ -271,6 +273,7 @@ export default function HistoryTab({ onConsultInChat }) {
                 </h3>
               </div>
               <button
+                aria-label="Close details"
                 onClick={() => setSelectedItem(null)}
                 className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
               >
@@ -322,31 +325,42 @@ export default function HistoryTab({ onConsultInChat }) {
                     </div>
                   </div>
 
-                  <div>
-                    <h4 className="font-bold uppercase tracking-wider text-slate-500 mb-2">
-                      Predicted Candidate Diseases
-                    </h4>
-                    <div className="space-y-2">
-                      {selectedItem.predicted_diseases?.map((d, idx) => (
-                        <div
-                          key={idx}
-                          className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1"
-                        >
-                          <div className="flex justify-between font-bold">
-                            <span className="text-slate-900 dark:text-white">
-                              {d.name}
-                            </span>
-                            <span className="text-brand-600">
-                              {d.risk_level}
-                            </span>
+                  {selectedItem.is_emergency && (
+                    <p
+                      role="alert"
+                      className="font-bold text-rose-700 dark:text-rose-300"
+                    >
+                      {selectedItem.emergency_reason ||
+                        selectedItem.summary_markdown}
+                    </p>
+                  )}
+                  {selectedItem.predicted_diseases?.length > 0 && (
+                    <div>
+                      <h4 className="font-bold uppercase tracking-wider text-slate-500 mb-2">
+                        Possible causes
+                      </h4>
+                      <div className="space-y-2">
+                        {selectedItem.predicted_diseases?.map((d, idx) => (
+                          <div
+                            key={idx}
+                            className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1"
+                          >
+                            <div className="flex justify-between font-bold">
+                              <span className="text-slate-900 dark:text-white">
+                                {d.name}
+                              </span>
+                              <span className="text-brand-600">
+                                {d.risk_level}
+                              </span>
+                            </div>
+                            <p className="text-slate-600 dark:text-slate-400">
+                              {d.description}
+                            </p>
                           </div>
-                          <p className="text-slate-600 dark:text-slate-400">
-                            {d.description}
-                          </p>
-                        </div>
-                      ))}
+                        ))}
+                      </div>
                     </div>
-                  </div>
+                  )}
 
                   {selectedItem.recommended_tests?.length > 0 && (
                     <div>
@@ -379,8 +393,13 @@ export default function HistoryTab({ onConsultInChat }) {
                       <strong>Title:</strong> {selectedItem.title}
                     </p>
                     <p>
-                      <strong>File Name:</strong> {selectedItem.file_name} (
-                      {selectedItem.file_size_kb || 0} KB)
+                      <strong>File Name:</strong> {selectedItem.file_name}
+                      {selectedItem.file_size_kb != null &&
+                        ` (${selectedItem.file_size_kb} KB)`}
+                    </p>
+                    <p>
+                      <strong>Risk level:</strong>{" "}
+                      {selectedItem.overall_risk_level}
                     </p>
                     <p>
                       <strong>Category:</strong>{" "}
@@ -444,7 +463,7 @@ export default function HistoryTab({ onConsultInChat }) {
                   {selectedItem.ai_summary && (
                     <div className="p-3.5 rounded-xl bg-brand-50/50 dark:bg-brand-950/30 border border-brand-100 dark:border-brand-900">
                       <h5 className="font-bold text-brand-800 dark:text-brand-300 mb-1">
-                        AI Clinical Summary
+                        Report summary
                       </h5>
                       <p className="leading-relaxed">
                         {selectedItem.ai_summary}
@@ -476,7 +495,7 @@ export default function HistoryTab({ onConsultInChat }) {
               </button>
             </div>
           </div>
-        </div>
+        </dialog>
       )}
     </div>
   );

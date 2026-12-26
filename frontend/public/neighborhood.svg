@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 330" fill="none">
+ <defs>
+  <pattern id="streets" width="150" height="116" patternUnits="userSpaceOnUse" patternTransform="rotate(-26)">
+    <rect width="150" height="116" fill="#e5ebe2"/>
+    <path d="M0 0H150V116H0ZM0 58H150M52 0V58M108 58V116" stroke="#fafbf5" stroke-width="7"/>
+    <path d="M7 9H44V49H7ZM60 9H138V49H60ZM8 67H100V108H8Z" stroke="#d8e2d9" stroke-width="2"/>
+  </pattern>
+  <g id="tree"><circle r="9" fill="#81b69b"/><circle cx="-2" cy="-2" r="7" fill="#99cbb0"/></g>
+ </defs>
+ <rect width="600" height="330" fill="url(#streets)"/>
+ <path fill="#b4d9b9" d="m374 42 68-33 19 37 51-22 40 82-61 29-27-51-59 27zM0 140l70-32 51 104L0 271zM260 283l88-44 50 105H240z"/>
+ <path d="M85 -40C172 12 220 49 184 120S77 235 211 370" stroke="#c5e1de" stroke-width="88"/>
+ <path d="M84 -40C175 12 220 49 184 120S77 235 211 370" stroke="#8ccbd4" stroke-width="61"/>
+ <path d="M38 -4C121 45 158 73 125 124S39 226 130 340" stroke="#fff" stroke-width="10"/>
+ <path d="M-26 300 530 31Q578 9 630 20M246 -23L420 338M423 349L620 251M-10 18 64 159" stroke="#d1d9ce" stroke-width="23"/>
+ <path d="M-26 300 530 31Q578 9 630 20M246 -23L420 338M423 349L620 251M-10 18 64 159" stroke="#fffef9" stroke-width="18"/>
+ <g><use href="#tree" x="30" y="157"/><use href="#tree" x="50" y="166"/><use href="#tree" x="81" y="210"/><use href="#tree" x="282" y="293"/><use href="#tree" x="303" y="306"/><use href="#tree" x="476" y="82"/><use href="#tree" x="499" y="105"/><use href="#tree" x="517" y="91"/></g>
+ <path d="M94 255 333 139 361 196 426 164" stroke="#fff" stroke-width="13" stroke-linejoin="round"/>
+ <path d="M94 255 333 139 361 196 426 164" stroke="#128272" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+ <circle cx="94" cy="255" r="24" fill="#0c786d" fill-opacity=".16"/>
+ <circle cx="94" cy="255" r="12" fill="#11796c" stroke="white" stroke-width="5"/>
+ <ellipse cx="426" cy="168" rx="33" ry="11" fill="#266a57" opacity=".23"/>
+ <path d="M426 169c-7-7-48-47-48-81a48 48 0 1 1 96 0c0 34-41 74-48 81Z" fill="#07594e" stroke="white" stroke-width="5"/>
+ <path d="M426 63v48M402 87h48" stroke="white" stroke-width="15"/>
+</svg>

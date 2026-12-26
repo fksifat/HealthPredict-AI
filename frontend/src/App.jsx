@@ -1,16 +1,29 @@
 import SignIn from "./components/SignIn";
-import React, { useState, useEffect } from "react";
+import { lazy, Suspense, useState, useEffect } from "react";
 import Navbar from "./components/Navbar";
-import EmergencyBanner from "./components/EmergencyBanner";
 import SettingsModal from "./components/SettingsModal";
 import DashboardTab from "./components/DashboardTab";
 import SymptomCheckerTab from "./components/SymptomCheckerTab";
 import ReportAnalyzerTab from "./components/ReportAnalyzerTab";
 import ChatbotTab from "./components/ChatbotTab";
+import MedicineTab from "./components/MedicineTab";
 import HistoryTab from "./components/HistoryTab";
 
+const Hospitals = lazy(() => import("./components/Hospitals"));
+
 export default function App() {
-  const [activeTab, setActiveTab] = useState("dashboard");
+  const [activeTab, navigate] = useState("dashboard");
+  const [medicineContext, setMedicineContext] = useState(null);
+  const setActiveTab = (tab) => {
+    if (tab !== "chat") handleClearChatContext();
+    setRecord(null);
+    setMedicineContext(null);
+    navigate(tab);
+  };
+  const openMedicines = (context) => {
+    setMedicineContext(context);
+    navigate("medicines");
+  };
   const [darkMode, setDarkMode] = useState(() => {
     return localStorage.getItem("healthpredict_theme") === "dark";
   });
@@ -31,31 +44,14 @@ export default function App() {
   }, []);
 
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [serverOnline, setServerOnline] = useState(true);
+  const [record, setRecord] = useState(null);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [activeTab]);
 
   // Cross-tab context passing (e.g. from Symptom assessment to Chatbot)
   const [chatContext, setChatContext] = useState(null);
   const [chatContextType, setChatContextType] = useState(null);
-
-  // Check backend health
-  useEffect(() => {
-    const checkHealth = async () => {
-      try {
-        const res = await fetch("/api/health");
-        if (res.ok) {
-          setServerOnline(true);
-        } else {
-          setServerOnline(false);
-        }
-      } catch {
-        setServerOnline(false);
-      }
-    };
-
-    checkHealth();
-    const interval = setInterval(checkHealth, 25000);
-    return () => clearInterval(interval);
-  }, []);
 
   // Sync dark mode class with html element
   useEffect(() => {
@@ -70,6 +66,7 @@ export default function App() {
 
   // Handler to jump to Chat with context
   const handleConsultInChat = (item, type = "assessment") => {
+    setSessionId(crypto.randomUUID());
     setChatContext(item);
     setChatContextType(type);
     setActiveTab("chat");
@@ -80,47 +77,60 @@ export default function App() {
     setChatContextType(null);
   };
 
-  if (!owner) return <SignIn onSuccess={setOwner} />;
-
+  const hospitals = (
+    <Suspense
+      fallback={
+        <p className="page" role="status">
+          Loading hospital finder…
+        </p>
+      }
+    >
+      <Hospitals />
+    </Suspense>
+  );
+  if (!owner)
+    return activeTab === "hospitals" ? (
+      <main className="max-w-5xl mx-auto">
+        <button
+          className="action mt-6 ml-5"
+          onClick={() => setActiveTab("dashboard")}
+        >
+          ← Back to sign in
+        </button>
+        {hospitals}
+      </main>
+    ) : (
+      <SignIn
+        onSuccess={setOwner}
+        onHospitals={() => setActiveTab("hospitals")}
+      />
+    );
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-200">
-      {/* Emergency Alert Banner */}
-      <EmergencyBanner />
-
-      {/* Main Top Navigation */}
+    <div className="workspace">
       <Navbar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         darkMode={darkMode}
         setDarkMode={setDarkMode}
         onOpenSettings={() => setIsSettingsOpen(true)}
-        serverOnline={serverOnline}
+        owner={owner}
       />
-
-      <div className="flex items-center gap-3 px-4 py-2 bg-brand-50 dark:bg-slate-900 text-xs no-print">
-        <p className="flex-1">
-          Educational demo · AI requests share inputs with Gemini. Verify all
-          results. Older records may contain sample data.
-        </p>
-        <span>{owner}</span>
-        <button
-          className="font-semibold underline"
-          onClick={() => window.location.reload()}
-        >
-          Sign out
-        </button>
-      </div>
-      <main className="flex-1">
+      <main className="content">
+        {activeTab === "hospitals" && hospitals}
         {activeTab === "dashboard" && (
           <DashboardTab
             onNavigate={(tab) => setActiveTab(tab)}
-            onViewAssessment={(ass) => handleConsultInChat(ass, "assessment")}
-            onViewReport={(rep) => handleConsultInChat(rep, "report")}
+            onView={(item) => {
+              setActiveTab("history");
+              setRecord(item);
+            }}
           />
         )}
 
         {activeTab === "symptoms" && (
           <SymptomCheckerTab
+            onHospitals={() => setActiveTab("hospitals")}
+            onMedicines={openMedicines}
             apiKey={apiKey}
             patientProfile={patientProfile}
             onConsultInChat={(result) =>
@@ -131,13 +141,23 @@ export default function App() {
 
         {activeTab === "reports" && (
           <ReportAnalyzerTab
+            onMedicines={openMedicines}
             apiKey={apiKey}
             onConsultInChat={(result) => handleConsultInChat(result, "report")}
           />
         )}
 
+        {activeTab === "medicines" && (
+          <MedicineTab
+            apiKey={apiKey}
+            context={medicineContext}
+            profile={patientProfile}
+          />
+        )}
+
         {activeTab === "chat" && (
           <ChatbotTab
+            onHospitals={() => setActiveTab("hospitals")}
             sessionId={sessionId}
             setSessionId={setSessionId}
             apiKey={apiKey}
@@ -149,56 +169,21 @@ export default function App() {
 
         {activeTab === "history" && (
           <HistoryTab
+            initialRecord={record}
             onConsultInChat={(item, type) => handleConsultInChat(item, type)}
           />
         )}
       </main>
 
-      {/* Settings Modal */}
-      <SettingsModal
-        isOpen={isSettingsOpen}
-        onClose={() => setIsSettingsOpen(false)}
-        apiKey={apiKey}
-        setApiKey={setApiKey}
-        patientProfile={patientProfile}
-        setPatientProfile={setPatientProfile}
-      />
-
-      {/* Footer */}
-      <footer className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-6 text-center text-xs text-slate-500 dark:text-slate-400 no-print transition-colors">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p>
-            © {new Date().getFullYear()} HealthPredict AI • Educational health
-            assistant
-          </p>
-          <div className="flex items-center gap-4">
-            <button
-              onClick={() => setActiveTab("symptoms")}
-              className="hover:text-brand-600"
-            >
-              Symptom Checker
-            </button>
-            <button
-              onClick={() => setActiveTab("reports")}
-              className="hover:text-brand-600"
-            >
-              Report OCR
-            </button>
-            <button
-              onClick={() => setActiveTab("chat")}
-              className="hover:text-brand-600"
-            >
-              AI assistant
-            </button>
-            <button
-              onClick={() => setIsSettingsOpen(true)}
-              className="hover:text-brand-600"
-            >
-              Settings
-            </button>
-          </div>
-        </div>
-      </footer>
+      {isSettingsOpen && (
+        <SettingsModal
+          onClose={() => setIsSettingsOpen(false)}
+          apiKey={apiKey}
+          setApiKey={setApiKey}
+          patientProfile={patientProfile}
+          setPatientProfile={setPatientProfile}
+        />
+      )}
     </div>
   );
 }

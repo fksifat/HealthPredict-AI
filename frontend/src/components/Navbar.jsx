@@ -1,17 +1,51 @@
-import React from "react";
+import { signOut } from "../api";
 import {
-  Activity,
-  Stethoscope,
-  FileText,
-  MessageSquare,
   LayoutDashboard,
+  Stethoscope,
+  Files,
+  Pill,
+  MessageCircle,
   History,
+  MapPin,
   Settings,
   Sun,
   Moon,
-  ShieldCheck,
-  AlertCircle,
+  LogOut,
 } from "lucide-react";
+
+const items = [
+  ["dashboard", "Overview", LayoutDashboard],
+  ["symptoms", "Symptoms", Stethoscope],
+  ["reports", "Reports", Files],
+  ["medicines", "Medicines", Pill],
+  ["chat", "Chat", MessageCircle],
+  ["history", "History", History],
+  ["hospitals", "Hospitals", MapPin],
+];
+
+export function Logo() {
+  return (
+    <span className="wordmark">
+      <svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true">
+        <rect width="36" height="36" rx="11" fill="#086455" />
+        <path
+          d="M18 7v22M7 18h22"
+          stroke="#dbf7cf"
+          strokeWidth="7"
+          strokeLinecap="round"
+        />
+        <path
+          d="M5 18h9l3-6 3 12 3-6h8"
+          stroke="#086455"
+          strokeWidth="2"
+          fill="none"
+          strokeLinejoin="round"
+        />
+      </svg>
+      HealthPredict
+    </span>
+  );
+}
 
 export default function Navbar({
   activeTab,
@@ -19,138 +53,47 @@ export default function Navbar({
   darkMode,
   setDarkMode,
   onOpenSettings,
-  serverOnline,
+  owner,
 }) {
-  const navItems = [
-    { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
-    {
-      id: "symptoms",
-      label: "Symptom Checker & Prediction",
-      icon: Stethoscope,
-    },
-    { id: "reports", label: "Report & Prescription Analyzer", icon: FileText },
-    { id: "chat", label: "AI Medical Chat", icon: MessageSquare },
-    { id: "history", label: "Medical History", icon: History },
-  ];
-
+  const Theme = darkMode ? Sun : Moon;
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95 transition-colors">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
-          {/* Brand Logo */}
-          <div
-            onClick={() => setActiveTab("dashboard")}
-            className="flex items-center gap-3 cursor-pointer group select-none"
+    <header className="sidebar no-print">
+      <button
+        onClick={() => setActiveTab("dashboard")}
+        aria-label="HealthPredict overview"
+      >
+        <Logo />
+      </button>
+      <nav aria-label="Health tools">
+        {items.map(([id, title, Icon]) => (
+          <button
+            key={id}
+            aria-current={activeTab === id ? "page" : undefined}
+            onClick={() => setActiveTab(id)}
           >
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-medical-teal flex items-center justify-center text-white shadow-md shadow-brand-500/20 group-hover:scale-105 transition-transform">
-              <Activity className="w-6 h-6 animate-pulse" />
-            </div>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="font-extrabold text-xl tracking-tight bg-gradient-to-r from-brand-600 via-blue-600 to-medical-teal bg-clip-text text-transparent">
-                  HealthPredict
-                </span>
-                <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-brand-100 text-brand-700 dark:bg-brand-950 dark:text-brand-300 border border-brand-200 dark:border-brand-800">
-                  AI
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-                Clinical Diagnostics & Assistant
-              </p>
-            </div>
-          </div>
-
-          {/* Nav Items Desktop */}
-          <nav className="hidden md:flex items-center gap-1">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => setActiveTab(item.id)}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition-all ${
-                    isActive
-                      ? "bg-brand-50 text-brand-700 shadow-sm border border-brand-200/80 dark:bg-brand-950/70 dark:text-brand-300 dark:border-brand-800/80"
-                      : "text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800"
-                  }`}
-                >
-                  <Icon
-                    className={`w-4 h-4 ${isActive ? "text-brand-600 dark:text-brand-400" : "text-slate-400"}`}
-                  />
-                  {item.label}
-                </button>
-              );
-            })}
-          </nav>
-
-          {/* Right Controls (Theme, Server Status, Settings) */}
-          <div className="flex items-center gap-2.5">
-            {/* Server Status Indicator */}
-            <div
-              className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${
-                serverOnline
-                  ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800"
-                  : "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800"
-              }`}
-              title={
-                serverOnline
-                  ? "Backend API & Gemini Connected"
-                  : "Backend Server Offline"
-              }
-            >
-              <span
-                className={`w-2 h-2 rounded-full ${serverOnline ? "bg-emerald-500 animate-ping" : "bg-rose-500"}`}
-              />
-              <span>{serverOnline ? "API Active" : "API Offline"}</span>
-            </div>
-
-            {/* Dark Mode Toggle */}
-            <button
-              onClick={() => setDarkMode(!darkMode)}
-              className="p-2 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800 transition-colors"
-              title="Toggle Theme"
-              aria-label="Toggle Theme"
-            >
-              {darkMode ? (
-                <Sun className="w-5 h-5" />
-              ) : (
-                <Moon className="w-5 h-5" />
-              )}
-            </button>
-
-            {/* Settings Modal Button */}
-            <button
-              onClick={onOpenSettings}
-              className="p-2 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800 transition-colors"
-              title="Settings & API Key"
-              aria-label="Settings"
-            >
-              <Settings className="w-5 h-5" />
-            </button>
-          </div>
-        </div>
-
-        {/* Mobile Navigation bar */}
-        <div className="md:hidden flex items-center justify-between border-t border-slate-200 dark:border-slate-800 py-2 overflow-x-auto gap-1">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => setActiveTab(item.id)}
-                className={`flex flex-col items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
-                  isActive
-                    ? "text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-950/50"
-                    : "text-slate-600 dark:text-slate-400"
-                }`}
-              >
-                <Icon className="w-4 h-4" />
-                <span>{item.label.split(" ")[0]}</span>
-              </button>
-            );
-          })}
+            <Icon size={18} />
+            {title}
+          </button>
+        ))}
+      </nav>
+      <div className="tools">
+        <button onClick={onOpenSettings} aria-label="Settings" title="Settings">
+          <Settings size={18} />
+          <span>Settings</span>
+        </button>
+        <button
+          onClick={() => setDarkMode(!darkMode)}
+          title={darkMode ? "Light mode" : "Dark mode"}
+          aria-label={darkMode ? "Light mode" : "Dark mode"}
+        >
+          <Theme size={18} />
+          <span>{darkMode ? "Light" : "Dark"} mode</span>
+        </button>
+        <div className="account">
+          <span className="truncate">{owner}</span>
+          <button aria-label="Sign out" title="Sign out" onClick={signOut}>
+            <LogOut size={18} />
+          </button>
         </div>
       </div>
     </header>

@@ -28,6 +28,7 @@ class Settings(BaseSettings):
             key = secret.get_secret_value()
             if (
                 not owner.strip()
+                or owner.startswith("user:")
                 or len(owner) > 64
                 or len(key) < 32
                 or not key.isascii()
